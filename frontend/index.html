@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CrimeSense AI — Crime Intelligence & Predictive Analytics Platform for Law Enforcement. Real-time crime monitoring, analysis, and prediction.">
+    <title>CrimeSense AI — Crime Intelligence Platform</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    
+    <!-- Leaflet.js -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Leaflet Heat -->
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    
+    <!-- Leaflet MarkerCluster -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    
+    <!-- App Styles -->
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        
+        <!-- ═══ SIDEBAR ═══ -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon">🔍</div>
+                <div class="brand-text">
+                    <h1>CrimeSense AI</h1>
+                    <span>Intelligence Platform</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">Main</div>
+                
+                <a class="nav-item active" data-page="dashboard" id="nav-dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span>Command Dashboard</span>
+                </a>
+                
+                <a class="nav-item" data-page="records" id="nav-records">
+                    <span class="nav-icon">📋</span>
+                    <span>Crime Records</span>
+                </a>
+                
+                <a class="nav-item" data-page="map" id="nav-map">
+                    <span class="nav-icon">🗺️</span>
+                    <span>Live Incident Map</span>
+                </a>
+                
+                <div class="nav-section-label">Intelligence</div>
+                
+                <a class="nav-item" data-page="fir" id="nav-fir">
+                    <span class="nav-icon">🤖</span>
+                    <span>AI FIR Parser</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="status-badge">
+                    <div class="status-dot"></div>
+                    <span>System Online • Real-time Data</span>
+                </div>
+            </div>
+        </aside>
+        
+        <!-- ═══ MAIN CONTENT ═══ -->
+        <main class="main-content">
+            
+            <!-- ═══ DASHBOARD PAGE ═══ -->
+            <section class="page active" id="page-dashboard">
+                <div class="page-header">
+                    <h2>Command Dashboard</h2>
+                    <p>Real-time crime intelligence overview across all jurisdictions</p>
+                </div>
+                
+                <!-- KPI Cards -->
+                <div class="kpi-grid" id="kpi-grid">
+                    <div class="kpi-card blue">
+                        <div class="kpi-icon">📊</div>
+                        <div class="kpi-label">Total Incidents</div>
+                        <div class="kpi-value" id="kpi-total">—</div>
+                    </div>
+                    <div class="kpi-card purple">
+                        <div class="kpi-icon">⚖️</div>
+                        <div class="kpi-label">Total Arrests</div>
+                        <div class="kpi-value" id="kpi-arrests">—</div>
+                    </div>
+                    <div class="kpi-card red">
+                        <div class="kpi-icon">🚨</div>
+                        <div class="kpi-label">High Risk Cases</div>
+                        <div class="kpi-value" id="kpi-highrisk">—</div>
+                    </div>
+                    <div class="kpi-card cyan">
+                        <div class="kpi-icon">📁</div>
+                        <div class="kpi-label">Crime Types</div>
+                        <div class="kpi-value" id="kpi-types">—</div>
+                    </div>
+                </div>
+                
+                <!-- Charts Row -->
+                <div class="charts-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Incidents by Crime Type</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chart-crime-type"></canvas>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Risk Level Distribution</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chart-risk-dist"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Trend + Hourly + Day -->
+                <div class="charts-grid-3">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Yearly Trend</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chart-yearly"></canvas>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Hourly Distribution</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chart-hourly"></canvas>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Day of Week</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chart-dow"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Hotspots + Activity -->
+                <div class="bottom-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">🔥 Top Hotspot Areas</span>
+                        </div>
+                        <ul class="hotspot-list" id="hotspot-list"></ul>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">⚡ Recent Activity</span>
+                        </div>
+                        <div class="activity-feed" id="activity-feed"></div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- ═══ RECORDS PAGE ═══ -->
+            <section class="page" id="page-records">
+                <div class="page-header">
+                    <h2>Crime Records Database</h2>
+                    <p>Search, filter, and explore all crime incident records</p>
+                </div>
+                
+                <div class="table-controls">
+                    <div class="search-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="records-search" placeholder="Search by Case Number, Location, Crime Type...">
+                    </div>
+                    <select class="filter-select" id="filter-crime-type">
+                        <option value="">All Crime Types</option>
+                    </select>
+                    <select class="filter-select" id="filter-risk-level">
+                        <option value="">All Risk Levels</option>
+                        <option value="Critical">Critical</option>
+                        <option value="High">High</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+                    </select>
+                    <div class="record-count" id="record-count">Loading...</div>
+                </div>
+                
+                <div class="data-table-wrapper">
+                    <table class="data-table" id="records-table">
+                        <thead>
+                            <tr>
+                                <th>Crime ID</th>
+                                <th>Type</th>
+                                <th>Location</th>
+                                <th>Date</th>
+                                <th>Risk Score</th>
+                                <th>Risk Level</th>
+                                <th>Arrest</th>
+                                <th>District</th>
+                            </tr>
+                        </thead>
+                        <tbody id="records-tbody"></tbody>
+                    </table>
+                </div>
+                
+                <div class="pagination" id="records-pagination"></div>
+            </section>
+            
+            <!-- ═══ MAP PAGE ═══ -->
+            <section class="page" id="page-map">
+                <div class="page-header">
+                    <h2>Live Incident Map</h2>
+                    <p>Geographic visualization of crime activity with heatmap overlay</p>
+                </div>
+                
+                <div class="map-controls">
+                    <select class="filter-select" id="map-filter-type">
+                        <option value="">All Crime Types</option>
+                    </select>
+                    <select class="filter-select" id="map-filter-risk">
+                        <option value="">All Risk Levels</option>
+                        <option value="Critical">Critical</option>
+                        <option value="High">High</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+                    </select>
+                    <button class="map-toggle active" id="btn-markers">📌 Markers</button>
+                    <button class="map-toggle" id="btn-heatmap">🔥 Heatmap</button>
+                    <div class="map-legend">
+                        <div class="legend-item"><div class="legend-dot Critical"></div> Critical</div>
+                        <div class="legend-item"><div class="legend-dot High"></div> High</div>
+                        <div class="legend-item"><div class="legend-dot Medium"></div> Medium</div>
+                        <div class="legend-item"><div class="legend-dot Low"></div> Low</div>
+                    </div>
+                    <div class="map-stats">
+                        <div class="map-stat">Showing: <strong id="map-count">0</strong> incidents</div>
+                    </div>
+                </div>
+                
+                <div class="map-container" id="crime-map"></div>
+            </section>
+            
+            <!-- ═══ FIR PARSER PAGE ═══ -->
+            <section class="page" id="page-fir">
+                <div class="page-header">
+                    <h2>AI-Powered FIR Parser</h2>
+                    <p>Extract structured intelligence from raw FIR text using NLP</p>
+                </div>
+                
+                <div class="fir-layout">
+                    <!-- Input Side -->
+                    <div class="fir-input-section">
+                        <div class="card">
+                            <div class="card-header">
+                                <span class="card-title">📝 Input FIR Text</span>
+                            </div>
+                            <textarea class="fir-textarea" id="fir-input" placeholder="Paste or type the raw FIR (First Information Report) text here...&#10;&#10;Example: On 03/15/2024 at approximately 10:30 PM, a robbery occurred at 245 W Chicago Avenue near the Shell gas station..."></textarea>
+                            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                                <button class="btn btn-primary" id="btn-parse-fir">
+                                    🤖 Parse FIR
+                                </button>
+                                <button class="btn btn-outline" id="btn-clear-fir">
+                                    Clear
+                                </button>
+                            </div>
+                            <div>
+                                <div class="card-title" style="margin-bottom: 10px; margin-top: 8px;">💡 Try a Sample</div>
+                                <div class="sample-buttons" id="sample-buttons"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Output Side -->
+                    <div class="fir-output-section" id="fir-output">
+                        <div class="fir-results-empty" id="fir-empty-state">
+                            <div class="empty-icon">🔬</div>
+                            <div>Paste a FIR text and click <strong>Parse FIR</strong></div>
+                            <div style="font-size: 0.78rem;">The AI will extract Crime Type, Location, Date, Suspect Details, and compute a Risk Score</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+        </main>
+    </div>
+    
+    <!-- Scripts -->
+    <script src="/js/app.js"></script>
+    <script src="/js/dashboard.js"></script>
+    <script src="/js/records.js"></script>
+    <script src="/js/map.js"></script>
+    <script src="/js/fir.js"></script>
+</body>
+</html>
