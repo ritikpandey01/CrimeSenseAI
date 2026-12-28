@@ -1,10 +1,8 @@
 # CrimeSense AI (AICAS v2.0)
 
-**AI-Powered Crime Intelligence, Evidence Security & Predictive Analytics Platform for Law Enforcement**
+**AI-Powered Crime Intelligence, RAG Modus Operandi Copilot & Predictive Analytics Platform for Law Enforcement**
 
-A production-grade, full-stack crime intelligence platform — real-time incident mapping,
-predictive hotspot analytics, AI-powered FIR parsing (OCR + LLM), suspect network analysis,
-alerting, and ML model management — with role-based access control.
+A production-grade, full-stack crime intelligence platform — **RAG-powered Modus Operandi Copilot with semantic vector search on PostgreSQL**, real-time incident mapping, predictive hotspot analytics, AI-powered FIR parsing (OCR + LLM), suspect network analysis, patrol routing, CCTV/ANPR surveillance, digital evidence vault, and ML model management — with role-based access control.
 
 **Jurisdiction: Nagpur, Maharashtra (India)** — Nagpur City Police Commissionerate, 30 police
 stations across 5 zones, crime heads under the Bharatiya Nyaya Sanhita (BNS) 2023 and special &
@@ -63,7 +61,7 @@ JWT auth with refresh, RBAC permission matrix, clean layering (API → service �
 | Frontend | React 18, TypeScript, Vite, Tailwind CSS, ShadCN UI, Recharts, React Query, Zustand, React Hook Form, Leaflet |
 | Backend | Python, FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, JWT |
 | Database | PostgreSQL + PostGIS |
-| AI | GROQ API (openai/gpt-oss-120b), PyTesseract (OCR) |
+| AI / RAG | Google Gemini (`gemini-embedding-001` 3072-dim vectors + `gemini-flash-latest` RAG Copilot), GROQ API (`openai/gpt-oss-120b` FIR parser), PyTesseract (OCR), NumPy cosine vector store |
 | ML | scikit-learn, XGBoost, pandas, NumPy, networkx |
 | Dataset | Nagpur City Police (synthetic, statistically modelled) + your own imported cases |
 
@@ -186,12 +184,25 @@ python -m app.scripts.seed --reset                          # reload the databas
 - **AI FIR parsing** now extracts FIR number, police station and sections from Indian FIRs
   (English/Marathi/Hindi) and places the approved case on the Nagpur map.
 
-### Case files & Evidence Security (SHA-256 Hashing)
-All digital evidence stored in the platform is protected with **tamper-evident SHA-256 cryptographic hashing**:
+### Case files & Evidence Security
+Each case has a *Case Files* panel (record detail) for FIR copies, photos, panchnamas, medical
+reports, statements, audio/video etc. — categorised, with notes, open-in-browser preview and
+download. Files are stored under `backend/uploads/` (`UPLOAD_DIR`, max `MAX_UPLOAD_MB` = 25 MB
+each; executables are rejected). Officers and above can upload; deleting files needs Investigator+.
 
-- **Digital Evidence Vault (FIR Originals):** Every uploaded FIR document is hashed with **SHA-256** via `EvidenceVaultService` upon ingestion. The 64-character hex digest (`file_hash`) is persisted in PostgreSQL, displayed in the **Evidence Vault** and **FIR Parser** UI, and can be verified on demand (`GET /api/v1/evidence/fir/{fir_id}/verify`) to recompute the file's digest from disk and detect any tampering or silent corruption.
-- **Case File Attachments:** Evidence attachments on incident records (FIR copies, photos, panchnamas, medical reports, statements, audio/video) are stored under `backend/uploads/` (`UPLOAD_DIR`, max `MAX_UPLOAD_MB` = 25 MB each; executables rejected), automatically hashed with **SHA-256** on upload (`CaseFileService`), and individually verifiable from the *Case Files* panel (`GET /api/v1/incidents/{incident_id}/files/{file_id}/verify`). Officers and above can upload; deleting files requires Investigator+.
-- **Chain of Custody & Material Evidence (Muddayemal):** Each FIR maintains an automated chain-of-custody audit timeline (`GET /api/v1/evidence/fir/{fir_id}/custody`), alongside a physical property seizure register (`material_evidences`) aligned with BNSS Sec 105 / CrPC Sec 102.
+- **SHA-256 Integrity & Chain of Custody:** Both FIR originals (`EvidenceVaultService`) and Case File attachments (`CaseFileService`) are hashed with **SHA-256** on upload and can be verified on demand (`/evidence/fir/{fir_id}/verify`, `/incidents/{id}/files/{file_id}/verify`) alongside an automated chain-of-custody timeline and physical *Muddayemal* register (BNSS Sec 105 / CrPC Sec 102).
+
+---
+
+## v2.0 Intelligence & Operational Capabilities
+
+### Modus Operandi Copilot & Semantic Vector Search (RAG)
+- **Semantic Search on PostgreSQL:** `IncidentEmbedding` stores 3072-dimensional normalized embeddings (`gemini-embedding-001`, with deterministic local fallback) as `BYTEA` in PostgreSQL and loads them into an in-memory NumPy matrix for microsecond cosine similarity search across crime categories, FIR narratives, accused profiles, vehicles, and seized *Muddayemal* (`POST /api/v1/copilot/search`, `python -m app.scripts.index_vectors`).
+- **Tactical RAG Copilot:** `POST /api/v1/copilot/ask` retrieves top matching historical cases and uses Google Gemini (`gemini-flash-latest`) to produce structured police briefings (Executive Summary, M.O. Analysis, Identified Accused & Vehicles, Tactical Directives) with inline case citations (`[CS-xxxxx]`) and a zero-downtime heuristic fallback.
+
+### Patrol Routing & Surveillance (CCTV / ANPR)
+- **Patrol Optimization:** Generates shift-wise patrol routes across stations (`/api/v1/patrol/routes/generate`) with officer assignments and tactical briefings.
+- **Surveillance & ANPR:** Tracks CCTV camera status, vehicle hotlists, and Automatic Number Plate Recognition (ANPR) detection feeds (`/api/v1/surveillance/*`).
 
 ---
 
@@ -244,6 +255,9 @@ Base path: `/api/v1`. Interactive docs at `/docs`.
 | `analytics` | `GET /dashboard`, `GET /hotspots`, `GET /predictive` |
 | `models` | `GET /`, `POST /retrain`, `POST /{id}/activate|archive` |
 | `fir-parser` | `POST /upload`, `POST /parse-text`, `GET /queue`, `POST /{id}/approve` |
+| `copilot` | `GET /status`, `POST /search` (semantic M.O. vector search), `POST /ask` (RAG briefing), `POST /index` |
+| `patrol` | `GET /routes`, `GET /routes/{id}`, `POST /routes/generate`, `PATCH /routes/{id}` |
+| `surveillance` | `GET /dashboard`, `GET /cameras`, `GET/POST /hotlist`, `GET /detections` |
 | `network` | `GET /graph` |
 
 All list endpoints support pagination & filtering; writes are permission-guarded.
