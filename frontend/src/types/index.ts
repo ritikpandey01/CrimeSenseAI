@@ -100,6 +100,7 @@ export interface CaseFile {
   original_filename: string;
   content_type?: string | null;
   size_bytes: number;
+  file_hash?: string | null;
   category: string;
   description?: string | null;
   uploaded_by_name?: string | null;

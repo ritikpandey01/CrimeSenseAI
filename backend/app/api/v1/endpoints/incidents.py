@@ -169,6 +169,40 @@ def download_file(
     )
 
 
+@router.get("/{incident_id}/files/{file_id}/verify")
+def verify_file_integrity(
+    incident_id: int,
+    file_id: int,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+):
+    import hashlib
+    svc = CaseFileService(db)
+    cf = svc.get(incident_id, file_id)
+    if not cf.file_hash:
+        return {
+            "file_id": file_id,
+            "has_hash": False,
+            "verified": False,
+            "message": "No SHA-256 digest recorded for this file (legacy upload).",
+        }
+    path = svc.path_for(cf)
+    computed = hashlib.sha256(path.read_bytes()).hexdigest()
+    is_valid = computed == cf.file_hash
+    return {
+        "file_id": file_id,
+        "has_hash": True,
+        "verified": is_valid,
+        "file_hash": cf.file_hash,
+        "computed_hash": computed,
+        "message": (
+            "SHA-256 integrity verified. Evidence file unaltered."
+            if is_valid
+            else "HASH MISMATCH! Evidence file may have been tampered with."
+        ),
+    }
+
+
 @router.delete("/{incident_id}/files/{file_id}", status_code=204)
 def delete_file(
     incident_id: int,

@@ -19,6 +19,8 @@ class CaseFile(Base, TimestampMixin):
     size_bytes: Mapped[int] = mapped_column(BigInteger, default=0)
     # Server-side file name inside UPLOAD_DIR (random, never user-controlled)
     stored_name: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
+    # SHA-256 cryptographic digest for tamper-evident evidence integrity
+    file_hash: Mapped[str | None] = mapped_column(String(128), nullable=True)
     # Evidence | FIR Copy | Photo | Medical Report | Panchnama | Statement | Other
     category: Mapped[str] = mapped_column(String(32), default="Evidence")
     description: Mapped[str | None] = mapped_column(Text)

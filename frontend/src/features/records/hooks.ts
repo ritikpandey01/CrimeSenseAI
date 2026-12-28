@@ -134,6 +134,19 @@ export function downloadCaseFile(f: CaseFile, open = false) {
   return downloadBlob(`/incidents/${f.incident_id}/files/${f.id}/download`, { inline: open }, f.original_filename, open);
 }
 
+export interface CaseFileVerification {
+  file_id: number;
+  has_hash: boolean;
+  verified: boolean;
+  file_hash?: string;
+  computed_hash?: string;
+  message: string;
+}
+
+export async function verifyCaseFile(incidentId: number, fileId: number): Promise<CaseFileVerification> {
+  return (await api.get<CaseFileVerification>(`/incidents/${incidentId}/files/${fileId}/verify`)).data;
+}
+
 export function downloadImportTemplate() {
   return downloadBlob("/crimes/import/template", {}, "nagpur_case_import_template.csv");
 }

@@ -274,6 +274,7 @@ CREATE TABLE case_files (
     content_type      VARCHAR(128),
     size_bytes        BIGINT DEFAULT 0,
     stored_name       VARCHAR(128) NOT NULL UNIQUE,
+    file_hash         VARCHAR(128),
     category          VARCHAR(32) DEFAULT 'Evidence',
     description       TEXT,
     uploaded_by_id    INTEGER REFERENCES users (id),

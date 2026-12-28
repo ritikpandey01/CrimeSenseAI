@@ -6,6 +6,7 @@ server-side names; metadata lives in `case_files`.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import uuid
 from pathlib import Path
@@ -102,12 +103,14 @@ class CaseFileService:
                 path = root / stored
                 path.write_bytes(content)
                 written.append(path)
+                file_hash = hashlib.sha256(content).hexdigest()
                 cf = CaseFile(
                     incident_id=incident_id,
                     original_filename=os.path.basename(f.filename or "file")[:255],
                     content_type=(f.content_type or "application/octet-stream")[:128],
                     size_bytes=len(content),
                     stored_name=stored,
+                    file_hash=file_hash,
                     category=category,
                     description=description,
                     uploaded_by_id=user.id,

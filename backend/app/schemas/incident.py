@@ -37,6 +37,7 @@ class CaseFileRead(BaseModel):
     original_filename: str
     content_type: Optional[str] = None
     size_bytes: int
+    file_hash: Optional[str] = None
     category: str
     description: Optional[str] = None
     uploaded_by_name: Optional[str] = None

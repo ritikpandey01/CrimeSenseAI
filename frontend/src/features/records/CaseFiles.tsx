@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import {
-  Download, Eye, FileImage, FileText, FileVideo, FileAudio, FileSpreadsheet, File as FileIcon,
-  Loader2, Paperclip, Trash2, Upload,
+  CheckCircle2, Copy, Download, Eye, FileImage, FileText, FileVideo, FileAudio, FileSpreadsheet, File as FileIcon,
+  Loader2, Paperclip, ShieldAlert, ShieldCheck, Trash2, Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +14,7 @@ import { fmtDate } from "@/lib/format";
 import { useCan } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
-import { downloadCaseFile, useDeleteCaseFile, useFileCategories, useUploadCaseFiles } from "./hooks";
+import { downloadCaseFile, useDeleteCaseFile, useFileCategories, useUploadCaseFiles, verifyCaseFile } from "./hooks";
 import type { CaseFile } from "@/types";
 
 export function fmtBytes(n: number) {
@@ -48,6 +48,25 @@ export function CaseFiles({ incidentId, files }: { incidentId: number; files: Ca
   const [note, setNote] = useState("");
   const [dragging, setDragging] = useState(false);
   const [confirmId, setConfirmId] = useState<number | null>(null);
+  const [verifyingId, setVerifyingId] = useState<number | null>(null);
+  const [verifiedMap, setVerifiedMap] = useState<Record<number, boolean>>({});
+
+  const verify = async (f: CaseFile) => {
+    setVerifyingId(f.id);
+    try {
+      const res = await verifyCaseFile(incidentId, f.id);
+      setVerifiedMap((prev) => ({ ...prev, [f.id]: res.verified }));
+      if (res.verified) {
+        toast.success("Integrity Verified", res.message);
+      } else {
+        toast.error("Verification Failed", res.message);
+      }
+    } catch (e) {
+      toast.error("Verification error", apiError(e));
+    } finally {
+      setVerifyingId(null);
+    }
+  };
 
   const send = (list: FileList | File[] | null) => {
     const arr = list ? Array.from(list) : [];
@@ -91,7 +110,45 @@ export function CaseFiles({ incidentId, files }: { incidentId: number; files: Ca
                       {f.description && <> · {f.description}</>}
                     </span>
                   </div>
+                  {f.file_hash && (
+                    <div className="mt-1 flex items-center gap-1.5 text-[11px] font-mono text-muted-foreground">
+                      <span className="text-foreground/70 font-semibold">SHA-256:</span>
+                      <span className="truncate">{f.file_hash.slice(0, 12)}…{f.file_hash.slice(-8)}</span>
+                      <button
+                        type="button"
+                        title="Copy full SHA-256 hash"
+                        onClick={() => {
+                          navigator.clipboard.writeText(f.file_hash!);
+                          toast.success("SHA-256 copied", "Cryptographic digest copied to clipboard");
+                        }}
+                        className="hover:text-foreground"
+                      >
+                        <Copy className="h-3 w-3" />
+                      </button>
+                      {verifiedMap[f.id] === true && (
+                        <span className="inline-flex items-center gap-0.5 text-emerald-500 font-sans font-medium">
+                          <CheckCircle2 className="h-3 w-3" /> Verified
+                        </span>
+                      )}
+                      {verifiedMap[f.id] === false && (
+                        <span className="inline-flex items-center gap-0.5 text-destructive font-sans font-medium">
+                          <ShieldAlert className="h-3 w-3" /> Tampered
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
+                {f.file_hash && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    title="Verify SHA-256 integrity"
+                    disabled={verifyingId === f.id}
+                    onClick={() => verify(f)}
+                  >
+                    {verifyingId === f.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4 text-emerald-500" />}
+                  </Button>
+                )}
                 {previewable(f) && (
                   <Button variant="ghost" size="icon" title="Open" onClick={() => open(f, true)}><Eye className="h-4 w-4" /></Button>
                 )}

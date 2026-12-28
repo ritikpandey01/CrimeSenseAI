@@ -1,6 +1,6 @@
-# CrimeSense AI
+# CrimeSense AI (AICAS v2.0)
 
-**AI-Powered Crime Intelligence & Predictive Analytics Platform for Law Enforcement**
+**AI-Powered Crime Intelligence, Evidence Security & Predictive Analytics Platform for Law Enforcement**
 
 A production-grade, full-stack crime intelligence platform — real-time incident mapping,
 predictive hotspot analytics, AI-powered FIR parsing (OCR + LLM), suspect network analysis,
@@ -186,11 +186,12 @@ python -m app.scripts.seed --reset                          # reload the databas
 - **AI FIR parsing** now extracts FIR number, police station and sections from Indian FIRs
   (English/Marathi/Hindi) and places the approved case on the Nagpur map.
 
-### Case files (evidence)
-Each case has a *Case Files* panel (record detail) for FIR copies, photos, panchnamas, medical
-reports, statements, audio/video etc. — categorised, with notes, open-in-browser preview and
-download. Files are stored under `backend/uploads/` (`UPLOAD_DIR`, max `MAX_UPLOAD_MB` = 25 MB
-each; executables are rejected). Officers and above can upload; deleting files needs Investigator+.
+### Case files & Evidence Security (SHA-256 Hashing)
+All digital evidence stored in the platform is protected with **tamper-evident SHA-256 cryptographic hashing**:
+
+- **Digital Evidence Vault (FIR Originals):** Every uploaded FIR document is hashed with **SHA-256** via `EvidenceVaultService` upon ingestion. The 64-character hex digest (`file_hash`) is persisted in PostgreSQL, displayed in the **Evidence Vault** and **FIR Parser** UI, and can be verified on demand (`GET /api/v1/evidence/fir/{fir_id}/verify`) to recompute the file's digest from disk and detect any tampering or silent corruption.
+- **Case File Attachments:** Evidence attachments on incident records (FIR copies, photos, panchnamas, medical reports, statements, audio/video) are stored under `backend/uploads/` (`UPLOAD_DIR`, max `MAX_UPLOAD_MB` = 25 MB each; executables rejected), automatically hashed with **SHA-256** on upload (`CaseFileService`), and individually verifiable from the *Case Files* panel (`GET /api/v1/incidents/{incident_id}/files/{file_id}/verify`). Officers and above can upload; deleting files requires Investigator+.
+- **Chain of Custody & Material Evidence (Muddayemal):** Each FIR maintains an automated chain-of-custody audit timeline (`GET /api/v1/evidence/fir/{fir_id}/custody`), alongside a physical property seizure register (`material_evidences`) aligned with BNSS Sec 105 / CrPC Sec 102.
 
 ---
 
@@ -216,7 +217,14 @@ each; executables are rejected). Officers and above can upload; deleting files n
    degree centrality, connected components and cluster detection (networkx).
 9. **Model Management** — version registry, accuracy/F1 trends, confusion matrix, feature importances,
    retrain / activate / archive.
-10. **RBAC** — Admin / Commissioner / Commander / Investigator / Officer with an inherited permission
+10. **Digital Evidence Vault & SHA-256 Integrity** — tamper-evident SHA-256 hashing for FIR originals
+    and case file attachments, one-click hash verification, chain-of-custody timeline, and
+    physical Muddayemal seizure register.
+11. **Modus Operandi Copilot (RAG)** — semantic vector search & investigative copilot across
+    historical FIRs, suspect profiles, and seized material evidence.
+12. **Patrol Routing & Surveillance (ANPR)** — dynamic patrol route generation/logging and CCTV /
+    ANPR vehicle hotlist detection feeds.
+13. **RBAC** — Admin / Commissioner / Commander / Investigator / Officer with an inherited permission
     matrix enforced on every protected endpoint.
 
 ---
@@ -228,7 +236,8 @@ Base path: `/api/v1`. Interactive docs at `/docs`.
 | Group | Endpoints (selected) |
 |---|---|
 | `auth` | `POST /login`, `POST /refresh`, `GET /me`, `GET /permissions`, `GET/POST/PATCH /users` |
-| `incidents` | `GET /map`, `GET /heatmap`, `GET /{id}`, `GET /{id}/linked`, `GET/POST /{id}/files`, `GET /{id}/files/{file_id}/download`, `DELETE /{id}/files/{file_id}` |
+| `incidents` | `GET /map`, `GET /heatmap`, `GET /{id}`, `GET /{id}/linked`, `GET/POST /{id}/files`, `GET /{id}/files/{file_id}/download`, `GET /{id}/files/{file_id}/verify`, `DELETE /{id}/files/{file_id}` |
+| `evidence` | `GET/POST /material`, `PATCH /material/{id}/status`, `GET /fir/{id}/file`, `GET /fir/{id}/preview`, `GET /fir/{id}/verify`, `GET /fir/{id}/custody` |
 | `reference` | `GET /geography` (stations, zones, localities), `GET /crime-heads` |
 | `crimes` | `GET /` (grid; `station`, `district`=zone filters), `GET /types`, `GET /export`, `POST /` (new case), `POST /import`, `GET /import/template`, `PATCH /{id}`, `DELETE /{id}`, `GET /{crime_id}` |
 | `alerts` | `GET /`, `GET /dashboard`, `POST /{id}/acknowledge|assign|close|notes` |
